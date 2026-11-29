@@ -1,7 +1,7 @@
 """Pulse endpoints and the single-owner protections (spec v1.1 SEC-01..03, PROD-01, PROD-02)."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -18,8 +18,11 @@ from src.services.llm import LLMUsage
 from tests.unit.test_api.test_routes import ANSWERED
 from tests.unit.test_control.test_assets import FakeWarehouse
 
+# Relative to the real clock: the API judges `stale` against today, so a fixed date would
+# turn BTC stale a few days after the test was written.
+FRESH = datetime.now(UTC).date() - timedelta(days=1)
 UNIVERSE_ROW = {"SYMBOL": "BTCUSDT", "STATUS": "ready", "DATA_FROM": date(2019, 1, 1),
-                "DATA_THROUGH": date(2026, 10, 25)}  # fmt: skip
+                "DATA_THROUGH": FRESH}  # fmt: skip
 
 
 class FakeAgent:
@@ -30,7 +33,7 @@ class FakeAgent:
                      "LATEST_TRADE_DATE": None}]  # fmt: skip
         if "MART_ASSET_UNIVERSE" in sql:
             return [UNIVERSE_ROW]
-        return [{"PRICES_THROUGH": date(2026, 10, 25)}]
+        return [{"PRICES_THROUGH": FRESH}]
 
 
 def brief_answer(symbols: list[str], window: int, name: str | None, language: str, use_llm: bool):
